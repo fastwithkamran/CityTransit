@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CityTransit Route</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"
+    />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <style>
+      html,
+      body,
+      #map {
+        height: 100%;
+        margin: 0;
+      }
+      #status {
+        position: absolute;
+        z-index: 1000;
+        top: 12px;
+        left: 52px;
+        background: white;
+        padding: 10px 14px;
+        border-radius: 6px;
+        box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+      }
+    </style>
+  </head>
+  <body>
+    <!-- // text message box -->
+    <div id="status">Karachi</div>
+    <div id="map"></div>
+    <script>
+      const status = document.getElementById("status");
+
+      // thousands of nodes render on one Canvas
+      const map = L.map("map", { preferCanvas: true }).setView(
+        [24.8607, 67.0011],
+        11,
+      );
+
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution:
+          '&copy; <a href="https://openstreetmap.org">OpenStreetMap</a> contributors',
+      }).addTo(map);
+
+      async function runDijkstra() {
+        const response = await fetch("route-map.json");
+        if (!response.ok) {
+          return;
+        }
+
+        const data = await response.json();
+
+        const sourceMarker = L.circleMarker(data.source, {
+          radius: 9,
+          color: "#ffffff",
+          weight: 3,
+          fillColor: "#1e8e3e",
+          fillOpacity: 1,
+        })
+          .addTo(map)
+          .bindTooltip("Source", { permanent: true });
+
+        const destinationMarker = L.circleMarker(data.destination, {
+          radius: 9,
+          color: "#ffffff",
+          weight: 3,
+          fillColor: "#c5221f",
+          fillOpacity: 1,
+        })
+          .addTo(map)
+          .bindTooltip("Destination", { permanent: true });
+
+        const bounds = L.latLngBounds([data.source, data.destination]);
+        if (data.path.length) {
+          bounds.extend(L.latLngBounds(data.path));
+        }
+        map.fitBounds(bounds, { padding: [40, 40] });
+
+        if (!data.reachable) {
+          status.textContent = "No route found";
+          return;
+        }
+
+        status.textContent = "Exploring nodes...";
+
+        const exploredLayer = L.layerGroup().addTo(map);
+        let index = 0;
+
+        if (index === 0) {
+          setTimeout(animateNextBatch, 1000);
+        }
+        // Draw nodes
+        const batchSize = Math.max(
+          25,
+          Math.ceil(data.exploredOrder.length / 180),
+        );
+
+        function animateNextBatch() {
+          const end = Math.min(index + batchSize, data.exploredOrder.length);
+
+          for (; index < end; index++) {
+            L.circleMarker(data.exploredOrder[index], {
+              radius: 1.5,
+              color: "#f28c28",
+              fillColor: "#f28c28",
+              fillOpacity: 0.8,
+              weight: 1,
+            }).addTo(exploredLayer);
+          }
+
+          status.textContent =
+            "Showing point " +
+            index.toLocaleString() +
+            " of " +
+            data.exploredOrder.length.toLocaleString();
+
+          if (index < data.exploredOrder.length) {
+            requestAnimationFrame(animateNextBatch);
+          } else {
+            L.polyline(data.path, {
+              color: "#ffffff",
+              weight: 9,
+              opacity: 0.9,
+            }).addTo(map);
+
+            L.polyline(data.path, {
+              color: "#1a56c4",
+              weight: 5,
+            }).addTo(map);
+
+            sourceMarker.bringToFront();
+            destinationMarker.bringToFront();
+            status.textContent =
+              "Shortest route: " + (data.distance / 1000).toFixed(2) + " km";
+          }
+        }
+
+        requestAnimationFrame(animateNextBatch);
+      }
+
+      runDijkstra().catch((error) => {
+        status.textContent = error.message;
+        console.error(error);
+      });
+    </script>
+  </body>
+</html>
