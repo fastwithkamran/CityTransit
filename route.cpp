@@ -32,19 +32,20 @@ string nameOfRoad(int r)
     return roadName[r];
 }
 
-void dijkstra(int source, int destination)
+DijkstraResult dijkstra(int source, int destination)
 {
     int n = nodes.size();
     double *dist = new double[n];
     bool *visited = new bool[n];
-    int *route = new int[n];
+    std::vector<int> route(n, -1);
     int *roads = new int[n];
+    DijkstraResult res;
+    vector<int> exploredOrder;
 
     for (int i = 0; i < n; i++)
     { // Initialization
         dist[i] = INFINITY;
         visited[i] = false;
-        route[i] = -1;
         roads[i] = -1;
     }
 
@@ -55,10 +56,14 @@ void dijkstra(int source, int destination)
     for (int count = 0; count < n; count++)
     {
         int u = minDistance(dist, visited);
-        if (u == destination || u == -1)
+        if (u == -1)
             break; // reached destination or not reachable
 
         visited[u] = true;
+        exploredOrder.push_back(u);
+
+        if (u == destination)
+            break;
 
         for (auto e : adj[u])
         {
@@ -74,11 +79,16 @@ void dijkstra(int source, int destination)
 
     // Shortest distance
     if (dist[destination] == INFINITY)
+    {
         cout << endl
              << "No route" << endl;
+        res.reachable = false;
+        res.distance = INFINITY;
+    }
     else
     {
-
+        res.distance = dist[destination];
+        res.reachable = true;
         double estMinutes = dist[destination] * 0.002;
         cout << endl
              << "Shortest Distance: " << dist[destination] << " m" << endl
@@ -96,13 +106,28 @@ void dijkstra(int source, int destination)
         steps.push_back({roads[v], d});
     }
 
+    res.exploredOrder = exploredOrder;
+    if (res.reachable)
+    {
+        for (int v = destination; v != -1; v = route[v])
+        {
+            res.path.push_back(v);
+            if (v == source)
+                break;
+        }
+        if (!res.path.empty())
+        {
+            reverse(res.path.begin(), res.path.end());
+        }
+    }
+
     reverse(steps.begin(), steps.end());
 
+    double total = 0; // length
     // one road name is repeated multiple times
     for (long long i = 0; i < steps.size();)
     {
         string cur = nameOfRoad(steps[i].first); // name of road
-        double total = 0;                        // length
 
         while (i < steps.size() && nameOfRoad(steps[i].first) == cur) // loop till same road pass
         {
@@ -113,6 +138,7 @@ void dijkstra(int source, int destination)
 
     delete[] dist;
     delete[] visited;
-    delete[] route;
     delete[] roads;
+
+    return res;
 }
