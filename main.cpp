@@ -15,6 +15,8 @@ vector<Place> allPlaces;            // store places with district and town
 
 int main()
 {
+    cout << endl
+         << '\t' << '\t' << "Find the Shortest Route from your Place to Destination" << endl;
     // load roads from csv and built an adjacency list
     loadRoads("Karachi_Roads.csv");
     // load places from csv
@@ -32,5 +34,4 @@ int main()
 
     dijkstra(src, dest);
     cout << "Destination Reached: " << d.name << endl;
-    
 }
