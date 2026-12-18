@@ -91,9 +91,6 @@
         const exploredLayer = L.layerGroup().addTo(map);
         let index = 0;
 
-        if (index === 0) {
-          setTimeout(animateNextBatch, 1000);
-        }
         // Draw nodes
         const batchSize = Math.max(
           25,
